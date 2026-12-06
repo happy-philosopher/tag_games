@@ -13,11 +13,11 @@ import time
 
 from flask import Flask, jsonify, render_template, request
 
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SCORES_FILE = os.path.join(BASE_DIR, "records.json")
 MAX_ROWS = 15          # сколько рекордов храним в таблице
 BOARD_SIZE = 4         # размер поля 4x4, фишки 1..15
+SHUFFLE_STEPS = 100    # длина перемешивания (меньше — быстрее решается демо)
 
 app = Flask(__name__)
 
@@ -39,32 +39,36 @@ def save_scores(scores):
 
 def add_score(name, moves, seconds):
     """Добавляет результат, если он входит в топ MAX_ROWS."""
-    name = (name or "Аноним").strip()[:25] or "Аноним"
+    name = (name or "").strip()[:25] or "Аноним"
     scores = load_scores()
-    scores.append({
+    entry = {
         "name": name,
         "moves": int(moves),
         "time": int(seconds),
         "date": time.strftime("%d.%m.%Y %H:%M"),
-    })
+    }
+    scores.append(entry)
     # сортировка: сначала меньше ходов, при равенстве — меньше время
     scores.sort(key=lambda r: (r["moves"], r["time"]))
     scores = scores[:MAX_ROWS]
     save_scores(scores)
-    return scores
+    return scores, entry in scores
 
 
 def format_time(seconds):
     m, s = divmod(int(seconds), 60)
-    return f"{m:02d}:{s:02d}"
+    return "{:02d}:{:02d}".format(m, s)
 
 
 # ---------- Генерация решаемой позиции ----------
 
 def shuffled_board():
-    """Собирает позицию серией случайных легальных ходов от собранной —
-    она гарантированно решаема."""
-    board = list(range(1, BOARD_SIZE * BOARD_SIZE)) + [0]  # 0 = пустая ячейка
+    """Собирает позицию серией случайных легальных ходов от собранной.
+
+    Возвращает пару: доска и «подсказка» — обратный путь пустой клетки,
+    который гарантированно решает эту позицию (запасной вариант для демо).
+    """
+    board = list(range(1, BOARD_SIZE * BOARD_SIZE)) + [0]
     empty = BOARD_SIZE * BOARD_SIZE - 1
 
     def neighbors(idx):
@@ -75,13 +79,15 @@ def shuffled_board():
                 yield nr * BOARD_SIZE + nc
 
     prev = -1
-    for _ in range(300):
+    path = [empty]
+    for _ in range(SHUFFLE_STEPS):
         options = [n for n in neighbors(empty) if n != prev]
         prev = empty
         swap = random.choice(options)
         board[empty], board[swap] = board[swap], board[empty]
         empty = swap
-    return board
+        path.append(empty)
+    return board, path[-2::-1]
 
 
 # ---------- Маршруты ----------
@@ -93,7 +99,8 @@ def index():
 
 @app.route("/api/board", methods=["GET"])
 def api_board():
-    return jsonify({"board": shuffled_board()})
+    board, hint = shuffled_board()
+    return jsonify({"board": board, "hint": hint})
 
 
 @app.route("/api/scores", methods=["GET", "POST"])
@@ -110,12 +117,13 @@ def api_scores():
             return jsonify({"error": "Некорректный результат"}), 400
         if moves <= 0 or seconds < 0:
             return jsonify({"error": "Некорректный результат"}), 400
-        scores = add_score(name, moves, seconds)
+        scores, made_it = add_score(name, moves, seconds)
     else:
         scores = load_scores()
+        made_it = False
     for row in scores:
         row["time_str"] = format_time(row["time"])
-    return jsonify({"scores": scores})
+    return jsonify({"scores": scores, "made_it": made_it})
 
 
 if __name__ == "__main__":

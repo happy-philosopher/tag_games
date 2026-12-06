@@ -1,201 +1,64 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Пятнашки</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <main class="page">
-        <h1>Пятнашки</h1>
+<div class="page">
+    <h1>Пятнашки</h1>
 
-        <!-- Ввод имени игрока -->
-        <section class="name-panel">
-            <label for="player-name">Ваше имя:</label>
-            <input type="text" id="player-name" maxlength="25" placeholder="Введите имя" autocomplete="off">
-        </section>
+    <div class="name-panel">
+        <label for="player-name">Ваше имя:</label>
+        <input id="player-name" maxlength="25" autocomplete="off">
+    </div>
 
-        <!-- Игровая панель -->
-        <section class="game-panel">
-            <div class="hud">
-                <div class="hud-item">Ходы: <b id="moves">0</b></div>
-                <div class="hud-item">Время: <b id="timer">00:00</b></div>
-                <button id="new-game" class="btn">Новая игра</button>
-            </div>
-            <div id="board" class="board"></div>
-            <p class="hint">Кликайте по фишкам рядом с пустой ячейкой или используйте стрелки на клавиатуре</p>
-        </section>
-
-        <!-- Окно победы -->
-        <div id="win-overlay" class="overlay hidden">
-            <div class="win-box">
-                <h2>Победа, <span id="win-name">игрок</span>!</h2>
-                <p>Ходов: <b id="win-moves"></b>, время: <b id="win-time"></b></p>
-                <p id="win-record" class="record-note hidden">Вы попали в таблицу рекордов!</p>
-                <button id="play-again" class="btn">Ещё раз</button>
-            </div>
+    <div class="game-panel">
+        <div class="hud">
+            <span>Ходы: <b id="moves">0</b></span>
+            <span>Время: <b id="time">00:00</b></span>
+            <button id="start-btn" class="btn">Старт</button>
+            <button id="new-btn" class="btn btn-secondary">Новая игра</button>
         </div>
 
-        <!-- Таблица рекордов -->
-        <section class="scores-panel">
-            <h2>Таблица рекордов</h2>
-            <table id="scores-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Имя</th>
-                        <th>Ходы</th>
-                        <th>Время</th>
-                        <th>Дата</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </section>
-    </main>
+        <div id="board" class="board locked"></div>
 
-    <script>
-        const SIZE = 4;
-        let board = [];
-        let moves = 0;
-        let startTime = null;
-        let timerId = null;
-        let finished = false;
+        <button id="demo-btn" class="btn btn-demo" disabled>Показать оптимальную игру</button>
 
-        const boardEl = document.getElementById('board');
-        const movesEl = document.getElementById('moves');
-        const timerEl = document.getElementById('timer');
+        <p id="hint" class="hint">Нажмите «Старт», чтобы начать игру</p>
+    </div>
 
-        // ---------- Таймер ----------
-        function fmtTime(sec) {
-            const m = Math.floor(sec / 60), s = sec % 60;
-            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-        }
+    <div id="compare" class="compare-panel hidden">
+        <h2>Сравнение</h2>
+        <p>Вы: <b id="cmp-user"></b></p>
+        <p>Компьютер: <b id="cmp-bot"></b></p>
+    </div>
 
-        function tick() {
-            const sec = Math.floor((Date.now() - startTime) / 1000);
-            timerEl.textContent = fmtTime(sec);
-        }
+    <div class="scores-panel">
+        <h2>Таблица рекордов</h2>
+        <table id="scores-table">
+            <thead>
+                <tr><th>#</th><th>Имя</th><th>Ходы</th><th>Время</th><th>Дата</th></tr>
+            </thead>
+            <tbody id="scores-body"></tbody>
+        </table>
+    </div>
+</div>
 
-        function startTimer() {
-            clearInterval(timerId);
-            startTime = Date.now();
-            timerId = setInterval(tick, 1000);
-            tick();
-        }
+<div id="overlay" class="overlay hidden">
+    <div class="win-box">
+        <h2>Победа, <span id="win-name">игрок</span>!</h2>
+        <p>Ходов: <span id="win-moves"></span>, время: <span id="win-time"></span></p>
+        <p id="record-note" class="record-note hidden">Вы попали в таблицу рекордов!</p>
+        <button id="demo-btn-win" class="btn btn-demo">Показать оптимальную игру</button>
+        <button id="again-btn" class="btn">Ещё раз</button>
+        <button id="close-btn" class="btn btn-secondary">Закрыть</button>
+    </div>
+</div>
 
-        // ---------- Отрисовка ----------
-        function render() {
-            boardEl.innerHTML = '';
-            board.forEach((value, idx) => {
-                const cell = document.createElement('div');
-                cell.className = 'cell';
-                if (value !== 0) {
-                    cell.textContent = value;
-                    cell.dataset.index = idx;
-                    if (value === idx + 1) cell.classList.add('correct');
-                } else {
-                    cell.classList.add('empty');
-                }
-                boardEl.appendChild(cell);
-            });
-        }
-
-        function isSolved() {
-            return board.every((v, i) => v === i + 1 || (i === board.length - 1 && v === 0));
-        }
-
-        // ---------- Ходы ----------
-        function tryMove(idx) {
-            if (finished) return;
-            const empty = board.indexOf(0);
-            const er = Math.floor(empty / SIZE), ec = empty % SIZE;
-            const r = Math.floor(idx / SIZE), c = idx % SIZE;
-            if (Math.abs(er - r) + Math.abs(ec - c) !== 1) return;
-
-            board[empty] = board[idx];
-            board[idx] = 0;
-            moves++;
-            movesEl.textContent = moves;
-            render();
-
-            if (isSolved()) finish();
-        }
-
-        boardEl.addEventListener('click', (e) => {
-            const cell = e.target.closest('.cell');
-            if (cell && cell.dataset.index !== undefined) tryMove(+cell.dataset.index);
-        });
-
-        // Стрелки двигают фишку В ПУСТУЮ ячейку
-        document.addEventListener('keydown', (e) => {
-            if (finished) return;
-            const empty = board.indexOf(0);
-            const er = Math.floor(empty / SIZE), ec = empty % SIZE;
-            const delta = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, 1], ArrowRight: [0, -1] }[e.key];
-            if (!delta) return;
-            e.preventDefault();
-            const nr = er + delta[0], nc = ec + delta[1];
-            if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) return;
-            tryMove(nr * SIZE + nc);
-        });
-
-        // ---------- Рекорды ----------
-        async function loadScores() {
-            const resp = await fetch('/api/scores');
-            const data = await resp.json();
-            const tbody = document.querySelector('#scores-table tbody');
-            tbody.innerHTML = '';
-            data.scores.forEach((row, i) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td>${i + 1}</td><td></td><td>${row.moves}</td><td>${row.time_str}</td><td>${row.date}</td>`;
-                tr.children[1].textContent = row.name; // защита от XSS
-                tbody.appendChild(tr);
-            });
-        }
-
-        async function finish() {
-            finished = true;
-            clearInterval(timerId);
-            const seconds = Math.floor((Date.now() - startTime) / 1000);
-            const name = document.getElementById('player-name').value.trim() || 'Аноним';
-
-            document.getElementById('win-name').textContent = name;
-            document.getElementById('win-moves').textContent = moves;
-            document.getElementById('win-time').textContent = fmtTime(seconds);
-            document.getElementById('win-overlay').classList.remove('hidden');
-
-            const resp = await fetch('/api/scores', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, moves, time: seconds })
-            });
-            const data = await resp.json();
-            const inTop = data.scores && data.scores.some(r => r.name === name && r.moves === moves);
-            if (inTop) document.getElementById('win-record').classList.remove('hidden');
-            loadScores();
-        }
-
-        // ---------- Новая игра ----------
-        async function newGame() {
-            const resp = await fetch('/api/board');
-            const data = await resp.json();
-            board = data.board;
-            moves = 0;
-            finished = false;
-            movesEl.textContent = '0';
-            document.getElementById('win-overlay').classList.add('hidden');
-            document.getElementById('win-record').classList.add('hidden');
-            render();
-            startTimer();
-        }
-
-        document.getElementById('new-game').addEventListener('click', newGame);
-        document.getElementById('play-again').addEventListener('click', newGame);
-
-        newGame();
-        loadScores();
-    </script>
+<script src="{{ url_for('static', filename='solver.js') }}" defer></script>
+<script src="{{ url_for('static', filename='game.js') }}" defer></script>
 </body>
 </html>

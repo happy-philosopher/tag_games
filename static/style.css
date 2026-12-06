@@ -81,6 +81,7 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 14px;
     font-size: 1.05rem;
@@ -99,12 +100,23 @@ h2 {
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
-    transition: transform 0.12s, box-shadow 0.12s;
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.12s;
 }
 
 .btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #475569, #334155);
 }
 
 /* ---------- Поле ---------- */
@@ -148,6 +160,17 @@ h2 {
 .cell.correct {
     outline: 2px solid #4ade80;
     outline-offset: -3px;
+}
+
+/* поле заблокировано до нажатия «Старт» */
+.board.locked .cell:not(.empty) {
+    cursor: default;
+    filter: saturate(0.55) brightness(0.75);
+}
+
+.board.locked .cell:hover {
+    transform: none;
+    filter: saturate(0.55) brightness(0.75);
 }
 
 .hint {
@@ -194,6 +217,37 @@ h2 {
     color: #fbbf24;
 }
 
+.hidden {
+    display: none;
+}
+
+/* ---------- Демонстрация игры компьютера ---------- */
+
+.btn-demo {
+    width: 100%;
+    margin-top: 12px;
+    background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+.compare-panel {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+.compare-panel h2 {
+    margin-bottom: 8px;
+}
+
+.compare-panel p {
+    margin: 6px 0;
+}
+
+.compare-panel b {
+    color: #7dd3fc;
+}
+
 /* ---------- Таблица рекордов ---------- */
 
 .scores-panel {
@@ -229,4 +283,9 @@ h2 {
 
 #scores-table tbody tr:first-child {
     color: #fbbf24; /* лидер таблицы выделяется золотом */
+}
+
+.win-box .btn {
+    width: 100%;
+    margin-top: 8px;
 }
