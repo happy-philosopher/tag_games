@@ -1,0 +1,15 @@
+.idea/
+venv/
+.venv/
+empty/
+temp/
+**/__pycache__/
+mix_abc/
+test*.py
+test*.txt
+*test.py
+.env
+*.zip
+*.rar
+
+migrations/

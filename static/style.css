@@ -1,0 +1,232 @@
+/* ===== Пятнашки — стили ===== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #e8e8f0;
+    background: linear-gradient(160deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+}
+
+.page {
+    width: 100%;
+    max-width: 460px;
+}
+
+h1 {
+    text-align: center;
+    font-size: 2.2rem;
+    margin-bottom: 16px;
+    letter-spacing: 2px;
+    color: #7dd3fc;
+    text-shadow: 0 0 18px rgba(125, 211, 252, 0.45);
+}
+
+h2 {
+    margin-bottom: 10px;
+    color: #7dd3fc;
+}
+
+/* ---------- Ввод имени ---------- */
+
+.name-panel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+}
+
+.name-panel label {
+    white-space: nowrap;
+    color: #a5b4fc;
+}
+
+.name-panel input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid #3b4a6b;
+    border-radius: 8px;
+    background: #0e1526;
+    color: #e8e8f0;
+    font-size: 1rem;
+    outline: none;
+}
+
+.name-panel input:focus {
+    border-color: #7dd3fc;
+}
+
+/* ---------- Игровая панель ---------- */
+
+.game-panel {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+}
+
+.hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    font-size: 1.05rem;
+}
+
+.hud b {
+    color: #7dd3fc;
+}
+
+.btn {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+}
+
+/* ---------- Поле ---------- */
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    padding: 10px;
+    user-select: none;
+}
+
+.cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.3rem, 6vw, 1.8rem);
+    font-weight: 700;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4f6bd8, #7c3aed);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: transform 0.12s, filter 0.12s;
+}
+
+.cell:hover {
+    transform: scale(1.05);
+    filter: brightness(1.15);
+}
+
+.cell.empty {
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+}
+
+/* фишка на своём месте */
+.cell.correct {
+    outline: 2px solid #4ade80;
+    outline-offset: -3px;
+}
+
+.hint {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #93a3c4;
+}
+
+/* ---------- Окно победы ---------- */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 24, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.win-box {
+    background: #1c2440;
+    border: 1px solid #3b4a6b;
+    border-radius: 16px;
+    padding: 28px 36px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+
+.win-box h2 {
+    color: #4ade80;
+}
+
+.win-box p {
+    margin: 8px 0;
+}
+
+.record-note {
+    color: #fbbf24;
+}
+
+/* ---------- Таблица рекордов ---------- */
+
+.scores-panel {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 16px;
+}
+
+#scores-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+#scores-table th,
+#scores-table td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#scores-table th {
+    color: #a5b4fc;
+    font-weight: 600;
+}
+
+#scores-table td:nth-child(3),
+#scores-table td:nth-child(4),
+#scores-table th:nth-child(3),
+#scores-table th:nth-child(4) {
+    text-align: right;
+}
+
+#scores-table tbody tr:first-child {
+    color: #fbbf24; /* лидер таблицы выделяется золотом */
+}
